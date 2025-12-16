@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LIMS Dashboard</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    .holista-theme {
+      --primary: #1e40af;
+      --primary-dark: #1e3a8a;
+      --primary-light: #3b82f6;
+      --bg-primary: #1e293b;
+      --bg-secondary: #f8fafc;
+      --text-primary: #1e293b;
+    }
+
+    .eco-green-theme {
+      --primary: #15803d;
+      --primary-dark: #166534;
+      --primary-light: #22c55e;
+      --bg-primary: #1f2937;
+      --bg-secondary: #f0fdf4;
+      --text-primary: #1f2937;
+    }
+
+    .sidebar {
+      background: var(--bg-primary);
+      color: white;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .metric-card {
+      border-left: 4px solid var(--primary);
+    }
+
+    .chart-placeholder {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 8px;
+      padding: 20px;
+      color: white;
+      text-align: center;
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .pie-chart {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-pass {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-fail {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .signature-box {
+      border: 2px dashed #cbd5e1;
+      padding: 20px;
+      text-align: center;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .login-container {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .toggle-btn {
+      padding: 12px 32px;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s;
+      border: 2px solid transparent;
+    }
+
+    .toggle-btn.active {
+      background: #15803d;
+      color: white;
+      border-color: #15803d;
+    }
+
+    .toggle-btn:not(.active) {
+      background: white;
+      color: #6b7280;
+      border-color: #e5e7eb;
+    }
+
+    .toggle-btn:not(.active):hover {
+      border-color: #15803d;
+      color: #15803d;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full"><!-- Login Screen -->
+  <div id="login-screen" class="login-container w-full">
+   <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+    <div class="text-center mb-8">
+     <div class="text-6xl mb-4">
+      🧪
+     </div>
+     <h1 class="text-3xl font-bold text-gray-800">LIMS Login</h1>
+     <p class="text-gray-600 mt-2">Laboratory Information Management System</p>
+    </div>
+    <form onsubmit="handleLogin(event)">
+     <div class="space-y-6">
+      <div><label for="username" class="block text-sm font-medium text-gray-700 mb-2">Username</label> <input type="text" id="username" required class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter username">
+      </div>
+      <div><label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password</label> <input type="password" id="password" required class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter password">
+      </div>
+      <div id="login-error" class="text-red-600 text-sm hidden"></div><button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-purple-700 transition"> Login </button>
+     </div>
+    </form>
+    <div class="mt-8 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
+     <p class="font-semibold mb-2">Demo Credentials:</p>
+     <p>🔷 Holista: <code class="bg-white px-2 py-1 rounded">holista / holista123</code></p>
+     <p>🌿 Eco Green: <code class="bg-white px-2 py-1 rounded">eco / eco123</code></p>
+    </div>
+   </div>
+  </div><!-- Main App (Hidden initially) -->
+  <div id="main-app" class="flex h-full w-full overflow-auto" style="display: none;"><!-- Sidebar -->
+   <aside class="sidebar w-64 flex-shrink-0">
+    <div class="p-6">
+     <h1 class="text-2xl font-bold mb-2" id="sidebar-title">LIMS</h1>
+     <p class="text-sm text-gray-400 mb-6" id="sidebar-company">Company</p>
+     <nav class="space-y-2" id="sidebar-nav"><!-- Dynamic navigation -->
+     </nav>
+     <div class="mt-8 pt-6 border-t border-gray-600"><button onclick="handleLogout()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition text-red-400"> 🚪 Logout </button>
+     </div>
+    </div>
+   </aside><!-- Main Content Area -->
+   <main class="flex-1 bg-gray-50 overflow-auto"><!-- Top Bar -->
+    <header class="bg-white shadow-sm p-4 flex justify-between items-center">
+     <div>
+      <h2 class="text-xl font-semibold" id="welcome-text">Welcome, Quality Manager</h2>
+      <p class="text-sm text-gray-600" id="user-role">Admin</p>
+     </div>
+     <div class="flex items-center gap-4"><span class="text-sm text-gray-600" id="current-user"></span>
+     </div>
+    </header>
+    <div id="screen-container"><!-- Screens will be loaded dynamically -->
+    </div>
+   </main>
+  </div>
+  <script>
+    const defaultConfig = {
+      welcome_text: "Welcome, Quality Manager",
+      holista_name: "Holista",
+      eco_green_name: "Eco Green"
+    };
+
+    let currentUser = null;
+    let currentCompany = null;
+
+    // User credentials
+    const users = {
+      'holista': { password: 'holista123', company: 'holista', name: 'Admin (Holista)' },
+      'eco': { password: 'eco123', company: 'eco-green', name: 'Admin (Eco Green)' }
+    };
+
+    // Sample data for Eco Green
+    const ecoGreenData = {
+      trial: [
+        { time: '09:00 AM', batch: 'EG-T-2301', product: 'Granular Carbon', type: 'Coconut', receivedBy: 'Ramesh' },
+        { time: '10:30 AM', batch: 'EG-T-2302', product: 'Powder Carbon', type: 'Wood', receivedBy: 'Kumar' },
+        { time: '11:45 AM', batch: 'EG-T-2303', product: 'Pellet Carbon', type: 'Coal', receivedBy: 'Priya' }
+      ],
+      production: [
+        { time: '10:00 AM', batch: 'EG-2301', product: 'Granular Carbon', type: 'Coconut', receivedBy: 'Ramesh' },
+        { time: '11:15 AM', batch: 'EG-2302', product: 'Powder Carbon', type: 'Coconut', receivedBy: 'Suresh' },
+        { time: '01:30 PM', batch: 'EG-2303', product: 'Pellet Carbon', type: 'Wood', receivedBy: 'Kumar' },
+        { time: '02:45 PM', batch: 'EG-2304', product: 'Granular Carbon', type: 'Coal', receivedBy: 'Ramesh' },
+        { time: '03:30 PM', batch: 'EG-2305', product: 'Calcite', type: 'Coconut', receivedBy: 'Priya' }
+      ]
+    };
+
+    let currentProductionType = 'production';
+
+    function handleLogin(event) {
+      event.preventDefault();
+      
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const errorDiv = document.getElementById('login-error');
+      
+      if (users[username] && users[username].password === password) {
+        currentUser = users[username];
+        currentCompany = users[username].company;
+        
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'flex';
+        
+        initializeApp();
+      } else {
+        errorDiv.textContent = 'Invalid username or password';
+        errorDiv.classList.remove('hidden');
+      }
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      currentCompany = null;
+      document.getElementById('main-app').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    function initializeApp() {
+      // Set theme
+      document.body.className = 'h-full ' + currentCompany + '-theme';
+      
+      // Update sidebar
+      document.getElementById('sidebar-title').textContent = currentCompany === 'holista' ? 'Holista LIMS' : 'Eco Green LIMS';
+      document.getElementById('sidebar-company').textContent = currentUser.name;
+      document.getElementById('current-user').textContent = currentUser.name;
+      
+      // Load navigation
+      loadNavigation();
+      
+      // Load first screen
+      if (currentCompany === 'eco-green') {
+        showEcoGreenDashboard();
+      } else {
+        showHolistaDashboard();
+      }
+    }
+
+    function loadNavigation() {
+      const nav = document.getElementById('sidebar-nav');
+      
+      if (currentCompany === 'eco-green') {
+        nav.innerHTML = `
+          <button onclick="showEcoGreenDashboard()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition screen-btn active">
+            📊 Dashboard
+          </button>
+          <button onclick="showEcoGreenRegistration()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition screen-btn">
+            📝 Sample Registration
+          </button>
+          <button onclick="showEcoGreenQC()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition screen-btn">
+            🧪 QC Testing
+          </button>
+        `;
+      } else {
+        nav.innerHTML = `
+          <button onclick="showHolistaDashboard()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition screen-btn active">
+            📊 Dashboard
+          </button>
+          <button onclick="showHolistaLogbook()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition screen-btn">
+            📖 Daily Logbook
+          </button>
+          <button onclick="showHolistaRegistration()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition screen-btn">
+            📝 Sample Registration
+          </button>
+          <button onclick="showHolistaDataEntry()" class="w-full text-left px-4 py-3 rounded hover:bg-gray-700 transition screen-btn">
+            🧪 QC Data Entry
+          </button>
+        `;
+      }
+    }
+
+    function updateActiveButton(button) {
+      document.querySelectorAll('.screen-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-gray-700');
+      });
+      if (button) {
+        button.classList.add('active', 'bg-gray-700');
+      }
+    }
+
+    // ECO GREEN SCREENS
+
+    function showEcoGreenDashboard() {
+      updateActiveButton(event?.target);
+      const container = document.getElementById('screen-container');
+      
+      container.innerHTML = `
+        <div class="p-6">
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-green-600">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-gray-600 text-sm mb-2">Total Samples Raised</div>
+                  <div class="text-4xl font-bold text-green-600">25</div>
+                </div>
+                <div class="text-4xl">🧪</div>
+              </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-blue-600">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-gray-600 text-sm mb-2">Commercial Samples</div>
+                  <div class="text-4xl font-bold text-blue-600">15</div>
+                </div>
+                <div class="text-4xl">🏭</div>
+              </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-purple-600">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-gray-600 text-sm mb-2">Dispatched Samples</div>
+                  <div class="text-4xl font-bold text-purple-600">10</div>
+                </div>
+                <div class="text-4xl">🚚</div>
+              </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-red-600">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-gray-600 text-sm mb-2">Pending Samples</div>
+                  <div class="text-4xl font-bold text-red-600">5</div>
+                </div>
+                <div class="text-4xl">⏰</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toggle Section -->
+          <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
+            <div class="flex justify-center gap-4">
+              <button onclick="toggleProductionType('trial')" class="toggle-btn ${currentProductionType === 'trial' ? 'active' : ''}" id="trial-btn">
+                🔬 TRIAL
+              </button>
+              <button onclick="toggleProductionType('production')" class="toggle-btn ${currentProductionType === 'production' ? 'active' : ''}" id="production-btn">
+                🏭 PRODUCTION
+              </button>
+            </div>
+          </div>
+
+          <!-- Data Table -->
+          <div class="bg-white rounded-lg shadow-lg">
+            <div class="p-6 border-b bg-green-50">
+              <h3 class="text-lg font-semibold text-green-900" id="table-title">Production Samples</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Batch No</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Received By</th>
+                  </tr>
+                </thead>
+                <tbody id="eco-table-body" class="divide-y divide-gray-200">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      updateEcoGreenTable();
+    }
+
+    function toggleProductionType(type) {
+      currentProductionType = type;
+      
+      document.getElementById('trial-btn').classList.toggle('active', type === 'trial');
+      document.getElementById('production-btn').classList.toggle('active', type === 'production');
+      
+      document.getElementById('table-title').textContent = type === 'trial' ? 'Trial Samples' : 'Production Samples';
+      
+      updateEcoGreenTable();
+    }
+
+    function updateEcoGreenTable() {
+      const tbody = document.getElementById('eco-table-body');
+      const data = ecoGreenData[currentProductionType];
+      
+      tbody.innerHTML = '';
+      data.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-6 py-4 text-sm">${row.time}</td>
+          <td class="px-6 py-4 text-sm font-semibold text-green-700">${row.batch}</td>
+          <td class="px-6 py-4 text-sm">${row.product}</td>
+          <td class="px-6 py-4 text-sm"><span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-medium">${row.type}</span></td>
+          <td class="px-6 py-4 text-sm">${row.receivedBy}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function showEcoGreenRegistration() {
+      updateActiveButton(event?.target);
+      const container = document.getElementById('screen-container');
+      
+      container.innerHTML = `
+        <div class="p-6">
+          <div class="bg-white rounded-lg shadow-lg p-8 max-w-6xl mx-auto">
+            <h2 class="text-2xl font-bold mb-6 text-green-800">Activated Carbon Sample Registration</h2>
+            
+            <form onsubmit="event.preventDefault(); showEcoSuccess();">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Left Column -->
+                <div class="space-y-4">
+                  <div>
+                    <label for="sample-no" class="block text-sm font-medium text-gray-700 mb-2">Sample No</label>
+                    <input type="text" id="sample-no" placeholder="EG-2024-001" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                  </div>
+
+                  <div>
+                    <label for="commercial-name" class="block text-sm font-medium text-gray-700 mb-2">Commercial Name</label>
+                    <input type="text" id="commercial-name" placeholder="Enter commercial name" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                  </div>
+
+                  <div>
+                    <label for="material-type" class="block text-sm font-medium text-gray-700 mb-2">Sample Material Type</label>
+                    <select id="material-type" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                      <option>Coconut Based</option>
+                      <option>Wood Based</option>
+                      <option>Coal Based</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="product" class="block text-sm font-medium text-gray-700 mb-2">Product</label>
+                    <select id="product" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                      <option>Granular</option>
+                      <option>Powder</option>
+                      <option>Pellet</option>
+                      <option>Calcite</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="sub-category" class="block text-sm font-medium text-gray-700 mb-2">Sub Category</label>
+                    <select id="sub-category" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                      <option>Standard</option>
+                      <option>Premium</option>
+                      <option>Custom</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="test-method" class="block text-sm font-medium text-gray-700 mb-2">Test Method</label>
+                    <select id="test-method" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                      <option>ASTM D4607</option>
+                      <option>BIS 877</option>
+                      <option>IS 877:2020</option>
+                      <option>AWWA B604</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="grade" class="block text-sm font-medium text-gray-700 mb-2">Grade</label>
+                    <select id="grade" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                      <option>Grade A (MBV: 200-250)</option>
+                      <option>Grade B (MBV: 150-200)</option>
+                      <option>Grade C (MBV: 100-150)</option>
+                    </select>
+                    <p class="text-xs text-green-600 mt-1">💡 MBV auto-fetches based on grade</p>
+                  </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="space-y-4">
+                  <div class="grid grid-cols-3 gap-4">
+                    <div>
+                      <label for="ash-content" class="block text-sm font-medium text-gray-700 mb-2">Ash Content (%)</label>
+                      <input type="number" step="0.1" id="ash-content" placeholder="5.0" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                    </div>
+                    <div>
+                      <label for="moisture" class="block text-sm font-medium text-gray-700 mb-2">Moisture (%)</label>
+                      <input type="number" step="0.1" id="moisture" placeholder="3.0" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                    </div>
+                    <div>
+                      <label for="ph" class="block text-sm font-medium text-gray-700 mb-2">pH</label>
+                      <input type="number" step="0.1" id="ph" placeholder="6.5" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="washing-status" class="block text-sm font-medium text-gray-700 mb-2">Washing Status</label>
+                    <select id="washing-status" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                      <option>Washed</option>
+                      <option>Unwashed</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="packing-type" class="block text-sm font-medium text-gray-700 mb-2">Type of Packing</label>
+                    <select id="packing-type" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                      <option>25kg Bag</option>
+                      <option>Jumbo Bag (500kg)</option>
+                      <option>Jumbo Bag (1000kg)</option>
+                      <option>Bulk Container</option>
+                    </select>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-4">
+                    <div>
+                      <label for="sample-date" class="block text-sm font-medium text-gray-700 mb-2">Sample Date</label>
+                      <input type="date" id="sample-date" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                    </div>
+                    <div>
+                      <label for="dispatch-date" class="block text-sm font-medium text-gray-700 mb-2">Dispatch Date</label>
+                      <input type="date" id="dispatch-date" class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500">
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="customer-needs" class="block text-sm font-medium text-gray-700 mb-2">Customer Needs</label>
+                    <textarea id="customer-needs" rows="6" placeholder="Enter specific customer requirements, test parameters, or special instructions..." class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-8 flex gap-4">
+                <button type="submit" class="flex-1 bg-green-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-green-700 transition">
+                  Save & Register Sample
+                </button>
+                <button type="button" class="flex-1 bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-medium hover:bg-gray-400 transition">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function showEcoGreenQC() {
+      updateActiveButton(event?.target);
+      const container = document.getElementById('screen-container');
+      
+      container.innerHTML = `
+        <div class="p-6">
+          <div class="bg-white rounded-lg shadow-lg p-8 max-w-5xl mx-auto">
+            <h2 class="text-2xl font-bold mb-2 text-green-800">QC Testing - Activated Carbon</h2>
+            <p class="text-gray-600 mb-6">Sample: EG-2301 | Product: Granular Carbon (Coconut Based)</p>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-green-50">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-green-900">Test Parameter</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-green-900">Specification</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-green-900">Result</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-green-900">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                  <tr>
+                    <td class="px-6 py-4">Iodine Number (mg/g)</td>
+                    <td class="px-6 py-4">≥ 900</td>
+                    <td class="px-6 py-4">
+                      <input type="number" value="1050" class="border rounded px-3 py-1 w-32 focus:ring-2 focus:ring-green-500">
+                    </td>
+                    <td class="px-6 py-4">
+                      <span class="status-badge status-pass">PASS</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px-6 py-4">Methylene Blue Value</td>
+                    <td class="px-6 py-4">200 - 250 mg/g</td>
+                    <td class="px-6 py-4">
+                      <input type="number" value="225" class="border rounded px-3 py-1 w-32 focus:ring-2 focus:ring-green-500">
+                    </td>
+                    <td class="px-6 py-4">
+                      <span class="status-badge status-pass">PASS</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px-6 py-4">Ash Content (%)</td>
+                    <td class="px-6 py-4">≤ 5.0</td>
+                    <td class="px-6 py-4">
+                      <input type="number" step="0.1" value="3.2" class="border rounded px-3 py-1 w-32 focus:ring-2 focus:ring-green-500">
+                    </td>
+                    <td class="px-6 py-4">
+                      <span class="status-badge status-pass">PASS</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px-6 py-4">Moisture Content (%)</td>
+                    <td class="px-6 py-4">≤ 5.0</td>
+                    <td class="px-6 py-4">
+                      <input type="number" step="0.1" value="2.8" class="border rounded px-3 py-1 w-32 focus:ring-2 focus:ring-green-500">
+                    </td>
+                    <td class="px-6 py-4">
+                      <span class="status-badge status-pass">PASS</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px-6 py-4">pH Value</td>
+                    <td class="px-6 py-4">6.0 - 8.0</td>
+                    <td class="px-6 py-4">
+                      <input type="number" step="0.1" value="7.2" class="border rounded px-3 py-1 w-32 focus:ring-2 focus:ring-green-500">
+                    </td>
+                    <td class="px-6 py-4">
+                      <span class="status-badge status-pass">PASS</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mt-8 flex justify-end gap-4">
+              <button class="bg-gray-300 text-gray-700 px-6 py-2 rounded-lg font-medium hover:bg-gray-400 transition">
+                Save Draft
+              </button>
+              <button class="bg-green-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-green-700 transition">
+                Submit for Approval
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showEcoSuccess() {
+      const successMsg = document.createElement('div');
+      successMsg.textContent = '✓ Activated Carbon sample registered successfully!';
+      successMsg.className = 'fixed top-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+      document.body.appendChild(successMsg);
+      setTimeout(() => successMsg.remove(), 3000);
+    }
+
+    // HOLISTA SCREENS
+
+    function showHolistaDashboard() {
+      updateActiveButton(event?.target);
+      const container = document.getElementById('screen-container');
+      
+      container.innerHTML = `
+        <div class="p-6">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-700">
+              <div class="text-gray-600 text-sm mb-2">Samples Received (Today)</div>
+              <div class="text-4xl font-bold text-blue-600">12</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-orange-500">
+              <div class="text-gray-600 text-sm mb-2">Pending Tests</div>
+              <div class="text-4xl font-bold text-orange-500">4</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+              <div class="text-gray-600 text-sm mb-2">Completed / Released</div>
+              <div class="text-4xl font-bold text-green-600">8</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
+              <div class="text-gray-600 text-sm mb-2">OOS (Out of Spec)</div>
+              <div class="text-4xl font-bold text-red-600">1</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-lg shadow">
+            <div class="p-6 border-b">
+              <h3 class="text-lg font-semibold">Recent Activity</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Batch</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Test</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Analyst</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                  <tr>
+                    <td class="px-6 py-4 text-sm">H-101</td>
+                    <td class="px-6 py-4 text-sm">pH Test</td>
+                    <td class="px-6 py-4 text-sm">Raja</td>
+                    <td class="px-6 py-4 text-sm">10 mins ago</td>
+                  </tr>
+                  <tr>
+                    <td class="px-6 py-4 text-sm">H-102</td>
+                    <td class="px-6 py-4 text-sm">Viscosity</td>
+                    <td class="px-6 py-4 text-sm">Priya</td>
+                    <td class="px-6 py-4 text-sm">25 mins ago</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showHolistaLogbook() {
+      updateActiveButton(event?.target);
+      const container = document.getElementById('screen-container');
+      
+      container.innerHTML = `
+        <div class="p-6">
+          <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">📖 Daily Logbook</h2>
+              <div class="flex items-center gap-4">
+                <label class="text-sm font-medium text-gray-700">Select Date:</label>
+                <input type="date" value="${new Date().toISOString().split('T')[0]}" class="border rounded-lg px-4 py-2">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="bg-blue-50 rounded-lg p-6 border-l-4 border-blue-500">
+                <div class="text-blue-700 text-sm font-medium mb-2">Total Samples Received</div>
+                <div class="text-4xl font-bold text-blue-600">5</div>
+              </div>
+              <div class="bg-green-50 rounded-lg p-6 border-l-4 border-green-500">
+                <div class="text-green-700 text-sm font-medium mb-2">Total Tests Completed</div>
+                <div class="text-4xl font-bold text-green-600">7</div>
+              </div>
+              <div class="bg-purple-50 rounded-lg p-6 border-l-4 border-purple-500">
+                <div class="text-purple-700 text-sm font-medium mb-2">Efficiency Rate</div>
+                <div class="text-4xl font-bold text-purple-600">140%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showHolistaRegistration() {
+      updateActiveButton(event?.target);
+      const container = document.getElementById('screen-container');
+      
+      container.innerHTML = `
+        <div class="p-6">
+          <div class="bg-white rounded-lg shadow p-8 max-w-3xl mx-auto">
+            <h2 class="text-2xl font-bold mb-6">New Sample Registration</h2>
+            
+            <form onsubmit="event.preventDefault(); showHolistaSuccess();">
+              <div class="space-y-6">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Sample Type</label>
+                  <select class="w-full border rounded-lg px-4 py-2">
+                    <option>Raw Material</option>
+                    <option>Finished Product</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Product Name</label>
+                  <select class="w-full border rounded-lg px-4 py-2">
+                    <option>Shampoo Base</option>
+                    <option>Hand Wash</option>
+                    <option>Dish Wash Liquid</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Batch Number</label>
+                  <input type="text" placeholder="H-2024-001" class="w-full border rounded-lg px-4 py-2">
+                </div>
+
+                <div class="flex gap-4">
+                  <button type="submit" class="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition">
+                    Save & Print Label
+                  </button>
+                  <button type="button" class="flex-1 bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-medium hover:bg-gray-400 transition">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function showHolistaDataEntry() {
+      updateActiveButton(event?.target);
+      const container = document.getElementById('screen-container');
+      
+      container.innerHTML = `
+        <div class="p-6">
+          <div class="bg-white rounded-lg shadow p-8 max-w-5xl mx-auto">
+            <h2 class="text-2xl font-bold mb-2">Result Entry</h2>
+            <p class="text-gray-600 mb-6">Batch: H-2024-05</p>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-100">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-sm font-semibold">Test Name</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold">Specification</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold">Result</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                  <tr>
+                    <td class="px-6 py-4">pH</td>
+                    <td class="px-6 py-4">5.0 - 7.0</td>
+                    <td class="px-6 py-4">
+                      <input type="number" step="0.1" value="6.5" class="border rounded px-3 py-1 w-32">
+                    </td>
+                    <td class="px-6 py-4">
+                      <span class="status-badge status-pass">PASS</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px-6 py-4">Viscosity</td>
+                    <td class="px-6 py-4">1000 - 3000 cPs</td>
+                    <td class="px-6 py-4">
+                      <input type="number" value="2100" class="border rounded px-3 py-1 w-32">
+                    </td>
+                    <td class="px-6 py-4">
+                      <span class="status-badge status-pass">PASS</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mt-8 flex justify-end gap-4">
+              <button class="bg-gray-300 text-gray-700 px-6 py-2 rounded-lg font-medium hover:bg-gray-400 transition">
+                Save Draft
+              </button>
+              <button class="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition">
+                Submit for Approval
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showHolistaSuccess() {
+      const successMsg = document.createElement('div');
+      successMsg.textContent = '✓ Sample registered successfully!';
+      successMsg.className = 'fixed top-4 right-4 bg-blue-600 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+      document.body.appendChild(successMsg);
+      setTimeout(() => successMsg.remove(), 3000);
+    }
+
+    async function onConfigChange(config) {
+      const welcomeText = config.welcome_text || defaultConfig.welcome_text;
+      const holistaName = config.holista_name || defaultConfig.holista_name;
+      const ecoGreenName = config.eco_green_name || defaultConfig.eco_green_name;
+
+      const welcomeEl = document.getElementById('welcome-text');
+      if (welcomeEl) {
+        welcomeEl.textContent = welcomeText;
+      }
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["welcome_text", config.welcome_text || defaultConfig.welcome_text],
+          ["holista_name", config.holista_name || defaultConfig.holista_name],
+          ["eco_green_name", config.eco_green_name || defaultConfig.eco_green_name]
+        ])
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ac37532f40a6091',t:'MTc2NTQ0MDEyNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

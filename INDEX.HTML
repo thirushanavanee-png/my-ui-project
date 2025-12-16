@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Holista QMS - Enterprise System</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; overflow-x: hidden; }
+
+        /* Login Screen */
+        #login-screen {
+            height: 100vh; width: 100%; position: fixed; top: 0; left: 0; z-index: 2000;
+            background: linear-gradient(135deg, #054a91 0%, #0d1b3e 100%); /* Holista Blue Theme */
+            display: flex; justify-content: center; align-items: center;
+        }
+        .login-box { background: white; padding: 40px; border-radius: 10px; width: 350px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+
+        /* Sidebar */
+        .sidebar {
+            height: 100vh; width: 260px; position: fixed; top: 0; left: 0;
+            background-color: #0d1b3e; color: white; overflow-y: auto; padding-bottom: 50px;
+        }
+        .sidebar::-webkit-scrollbar { width: 5px; }
+        .sidebar::-webkit-scrollbar-thumb { background: #3e98fc; }
+        
+        .sidebar h4 { text-align: center; color: #3e98fc; margin: 20px 0; font-size: 22px; font-weight: bold; letter-spacing: 1px; }
+        .sidebar a {
+            padding: 12px 20px; text-decoration: none; font-size: 14px;
+            color: #bdc3c7; display: block; border-left: 4px solid transparent; cursor: pointer;
+        }
+        .sidebar a:hover, .sidebar a.active {
+            color: white; background-color: #1a2b55; border-left: 4px solid #3e98fc;
+        }
+        .sidebar i { width: 25px; margin-right: 10px; }
+        .sidebar-divider { border-bottom: 1px solid #ffffff20; margin: 10px 0; }
+
+        /* Main Content */
+        .main-content { margin-left: 260px; padding: 20px; }
+        .header { background: white; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        
+        .content-section { display: none; animation: fadeIn 0.3s; }
+        .content-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Custom Alert */
+        .alert-custom { border-left: 5px solid #dc3545; background-color: #fff3cd; color: #856404; font-size: 14px; }
+        
+        /* KPI Cards */
+        .kpi-card { border-radius: 10px; padding: 20px; color: white; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <!-- Holista Logo Simulation -->
+            <div style="background: #3e98fc; color:white; width: 60px; height: 60px; border-radius: 50%; display:flex; align-items:center; justify-content:center; margin: 0 auto 15px;">
+                <i class="fas fa-check fa-2x"></i>
+            </div>
+            <h3 style="color: #0d1b3e; font-weight: bold;">Holista</h3>
+            <p class="text-muted">Quality Management System</p>
+            <hr>
+            <input type="text" id="username" class="form-control mb-2" placeholder="Username (admin)" value="admin">
+            <input type="password" id="password" class="form-control mb-3" placeholder="Password (admin)" value="admin">
+            <button onclick="login()" class="btn btn-primary w-100" style="background-color: #054a91;">Login</button>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APP -->
+    <div id="app-container" style="display:none;">
+        
+        <!-- SIDEBAR (Holista Branding) -->
+        <div class="sidebar">
+            <h4>Holista <br><small style="font-size:11px; color:#bdc3c7; font-weight:normal;">Global Solutions</small></h4>
+            
+            <a onclick="showSection('dashboard', this)" class="active"><i class="fas fa-tachometer-alt"></i> 1. QMS Cockpit</a>
+            <div class="sidebar-divider"></div>
+            
+            <a onclick="showSection('doc-mgmt', this)"><i class="fas fa-file-alt"></i> 2. Document Mgmt</a>
+            <a onclick="showSection('nc-capa', this)"><i class="fas fa-exclamation-triangle"></i> 3. NC / CAPA</a>
+            <a onclick="showSection('complaint', this)"><i class="fas fa-headset"></i> 4. Complaint Mgmt</a>
+            <a onclick="showSection('training', this)"><i class="fas fa-chalkboard-teacher"></i> 5. Training Mgmt</a>
+            <a onclick="showSection('change-mgmt', this)"><i class="fas fa-sync-alt"></i> 6. Change Mgmt</a>
+            <a onclick="showSection('sop', this)"><i class="fas fa-book"></i> 7. SOP</a>
+            <a onclick="showSection('audit', this)"><i class="fas fa-clipboard-check"></i> 8. Audit Mgmt</a>
+            <a onclick="showSection('risk', this)"><i class="fas fa-shield-alt"></i> 9. Risk Mgmt</a>
+            <a onclick="showSection('calibration', this)"><i class="fas fa-balance-scale"></i> 10. Calibration</a>
+            <a onclick="showSection('inspection', this)"><i class="fas fa-search"></i> 11. Inspection</a>
+            
+            <div class="sidebar-divider"></div>
+            <!-- EXTRA FEATURES -->
+            <a onclick="showSection('users', this)"><i class="fas fa-users"></i> User Management</a>
+            <a onclick="showSection('calendar', this)"><i class="fas fa-calendar-alt"></i> Event Calendar</a>
+        </div>
+
+        <div class="main-content">
+            <!-- HEADER -->
+            <div class="header">
+                <h5 id="page-title" class="m-0 text-secondary">Dashboard</h5>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-danger me-3 p-2" id="due-alert-badge" style="display:none;">
+                        <i class="fas fa-bell"></i> Action Required
+                    </span>
+                    <span class="me-3 fw-bold text-dark">Welcome, Admin</span>
+                    <button onclick="logout()" class="btn btn-sm btn-outline-danger">Logout</button>
+                </div>
+            </div>
+
+            <!-- SMART NOTIFICATION (1 Month Prior) -->
+            <div id="smart-alert-area"></div>
+
+            <!-- --- 1. DASHBOARD --- -->
+            <div id="dashboard" class="content-section active">
+                <div class="row">
+                    <div class="col-md-3"><div class="kpi-card bg-primary"><h5>Total Docs</h5><h2 id="count-doc">0</h2></div></div>
+                    <div class="col-md-3"><div class="kpi-card bg-success"><h5>Complaints</h5><h2 id="count-comp">0</h2></div></div>
+                    <div class="col-md-3"><div class="kpi-card bg-warning text-dark"><h5>Training Due</h5><h2 id="count-train">2</h2></div></div>
+                    <div class="col-md-3"><div class="kpi-card bg-info"><h5>Audits</h5><h2 id="count-audit">1</h2></div></div>
+                </div>
+                <div class="card mt-2 p-4 border-0 shadow-sm">
+                    <h5 class="text-primary">Welcome to Holista QMS</h5>
+                    <p class="text-muted">System is running optimally. All 11 modules are active and synchronized.</p>
+                </div>
+            </div>
+
+            <!-- --- 2. DOCUMENT MGMT --- -->
+            <div id="doc-mgmt" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5><i class="fas fa-file-alt text-primary"></i> Document Library</h5>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDocModal">+ Add Document</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>ID</th><th>Title</th><th>Status</th></tr></thead><tbody id="tbl-doc"></tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 3. NC / CAPA --- -->
+            <div id="nc-capa" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Non-Conformance & CAPA</h5>
+                        <!-- Simulation Button -->
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-nc', ['NC-2025-05', 'Crack in Batch A', 'Open'])">+ Add NC Record</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>NC ID</th><th>Issue</th><th>Status</th></tr></thead><tbody id="tbl-nc">
+                        <tr><td>NC-2024-01</td><td>pH Level High</td><td><span class="badge bg-success">Closed</span></td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 4. COMPLAINT MGMT --- -->
+            <div id="complaint" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Complaint Tracker</h5>
+                        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#addCompModal">+ Report Complaint</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>ID</th><th>Customer</th><th>Issue</th><th>Priority</th></tr></thead><tbody id="tbl-comp"></tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 5. TRAINING MGMT --- -->
+            <div id="training" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Training Records</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-train', ['David K', 'Fire Safety', 'Completed'])">+ Add Training</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>Employee</th><th>Course</th><th>Status</th></tr></thead><tbody id="tbl-train">
+                        <tr><td>Alice Smith</td><td>GMP Basics</td><td><span class="badge bg-success">Completed</span></td></tr>
+                        <tr><td>Bob Jones</td><td>Lab Safety</td><td><span class="badge bg-warning text-dark">Pending</span></td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 6. CHANGE MGMT --- -->
+            <div id="change-mgmt" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Change Requests (CR)</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-change', ['CR-105', 'Update SOP-01', 'Pending'])">+ New Request</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>CR ID</th><th>Description</th><th>Status</th></tr></thead><tbody id="tbl-change">
+                         <tr><td>CR-101</td><td>New Machine Logic</td><td><span class="badge bg-success">Approved</span></td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 7. SOP --- -->
+            <div id="sop" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Standard Operating Procedures</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-sop', ['SOP-QC-09', 'Raw Material Test', 'Active'])">+ Create SOP</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>SOP ID</th><th>Name</th><th>Status</th></tr></thead><tbody id="tbl-sop">
+                        <tr><td>SOP-GEN-01</td><td>Gowning Procedure</td><td>Active</td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 8. AUDIT MGMT --- -->
+            <div id="audit" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Audit Schedule</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-audit', ['External ISO', 'Dec 2024', 'Scheduled'])">+ Schedule Audit</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>Type</th><th>Date</th><th>Status</th></tr></thead><tbody id="tbl-audit">
+                        <tr><td>Internal Safety</td><td>Oct 2024</td><td><span class="badge bg-success">Done</span></td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 9. RISK MGMT --- -->
+            <div id="risk" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Risk Assessment</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-risk', ['Power Failure', 'Medium', 'Backup Gen'])">+ Add Risk</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>Risk</th><th>Severity</th><th>Control</th></tr></thead><tbody id="tbl-risk">
+                        <tr><td>Data Loss</td><td>High</td><td>Daily Backup</td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 10. CALIBRATION --- -->
+            <div id="calibration" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Instrument Calibration</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-calib', ['Weighing Scale', 'Due in 5 days', 'Pending'])">+ Add Instrument</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>Instrument</th><th>Status</th><th>Result</th></tr></thead><tbody id="tbl-calib">
+                        <tr><td>pH Meter</td><td>Valid</td><td>Pass</td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- 11. INSPECTION --- -->
+            <div id="inspection" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Material Inspection</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-insp', ['Batch B-99', 'Salt', 'Passed'])">+ New Inspection</button>
+                    </div>
+                    <table class="table table-hover border"><thead class="table-light"><tr><th>Batch No</th><th>Material</th><th>Result</th></tr></thead><tbody id="tbl-insp">
+                        <tr><td>B-001</td><td>Ethanol</td><td><span class="badge bg-success">Accepted</span></td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+
+            <!-- --- EXTRAS: USERS & CALENDAR --- -->
+            <div id="users" class="content-section">
+                 <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>User Management</h5>
+                        <button class="btn btn-primary" onclick="quickAdd('tbl-users', ['New User', 'Lab Tech', 'Active'])">+ Add User</button>
+                    </div>
+                    <table class="table"><thead class="table-light"><tr><th>User</th><th>Role</th><th>Status</th></tr></thead><tbody id="tbl-users"><tr><td>Admin</td><td>Super Admin</td><td>Active</td></tr></tbody></table>
+                </div>
+            </div>
+            
+            <div id="calendar" class="content-section">
+                <div class="card p-4 shadow-sm">
+                    <div class="d-flex justify-content-between">
+                         <h5>Event Calendar</h5>
+                         <button class="btn btn-sm btn-outline-primary">+ Add Event</button>
+                    </div>
+                    <p class="text-danger mt-2"><i class="fas fa-exclamation-circle"></i> Next Audit: <b>Jan 06, 2026</b></p>
+                    <div class="row mt-3">
+                        <div class="col p-4 border bg-light text-center">Mon<br><b>1</b></div>
+                        <div class="col p-4 border bg-light text-center">Tue<br><b>2</b></div>
+                        <div class="col p-4 border bg-light text-center">Wed<br><b>3</b></div>
+                        <div class="col p-4 border bg-light text-center">Thu<br><b>4</b></div>
+                        <div class="col p-4 border bg-light text-center">Fri<br><b>5</b></div>
+                    </div>
+                    <div class="alert alert-info mt-3">Upcoming: Monthly Staff Training on 5th.</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODALS FOR DOC & COMPLAINT -->
+    <div class="modal fade" id="addDocModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title">Add Document</h5></div><div class="modal-body"><input id="dId" class="form-control mb-2" placeholder="ID (e.g. SOP-001)"><input id="dTitle" class="form-control" placeholder="Title"></div><div class="modal-footer"><button class="btn btn-primary" onclick="saveDoc()">Save</button></div></div></div></div>
+
+    <div class="modal fade" id="addCompModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-danger text-white"><h5 class="modal-title">Add Complaint</h5></div><div class="modal-body"><input id="cId" class="form-control mb-2" placeholder="ID"><input id="cCust" class="form-control" placeholder="Customer"></div><div class="modal-footer"><button class="btn btn-primary" onclick="saveComp()">Save</button></div></div></div></div>
+
+    <!-- JAVASCRIPT -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Data Arrays
+        let docs = [{id:'SOP-01', title:'Lab Safety', status:'Active'}];
+        let comps = [{id:'C-01', cust:'Client A', issue:'Delay', priority:'Low'}];
+
+        function login() {
+            if(document.getElementById('username').value === 'admin') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                render();
+                checkAlert();
+            }
+        }
+        function logout() { location.reload(); }
+
+        function showSection(id, el) {
+            document.querySelectorAll('.content-section').forEach(d => d.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+            if(el) el.classList.add('active');
+            
+            const titles = {'doc-mgmt':'Document Management', 'nc-capa':'NC / CAPA', 'complaint':'Complaint Mgmt', 'training':'Training Mgmt', 'change-mgmt':'Change Mgmt', 'sop':'SOP', 'audit':'Audit Mgmt', 'risk':'Risk Mgmt', 'calibration':'Calibration', 'inspection':'Inspection', 'dashboard':'Dashboard'};
+            if(titles[id]) document.getElementById('page-title').innerText = titles[id];
+        }
+
+        // Notification Logic
+        function checkAlert() {
+            const dueDate = new Date('2026-01-06'); // Future date
+            const alertHTML = `
+                <div class="alert alert-custom alert-dismissible fade show">
+                    <strong><i class="fas fa-exclamation-circle"></i> Holista Reminder:</strong> 
+                    Annual Quality Audit Report is due on <b>${dueDate.toDateString()}</b>. 
+                    Please prepare documents. (Automatic 1-Month Alert)
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>`;
+            document.getElementById('smart-alert-area').innerHTML = alertHTML;
+            document.getElementById('due-alert-badge').style.display = 'block';
+        }
+
+        // Save Functions
+        function saveDoc() {
+            docs.push({id: document.getElementById('dId').value, title: document.getElementById('dTitle').value, status:'Draft'});
+            render();
+            bootstrap.Modal.getInstance(document.getElementById('addDocModal')).hide();
+        }
+        function saveComp() {
+            comps.push({id: document.getElementById('cId').value, cust: document.getElementById('cCust').value, issue:'New Issue', priority:'High'});
+            render();
+            bootstrap.Modal.getInstance(document.getElementById('addCompModal')).hide();
+        }
+
+        // Quick Add Simulation for other modules
+        function quickAdd(tableId, dataArray) {
+            const tbody = document.getElementById(tableId);
+            const row = tbody.insertRow();
+            dataArray.forEach(text => {
+                const cell = row.insertCell();
+                cell.innerHTML = text;
+            });
+            if(tableId === 'tbl-train') document.getElementById('count-train').innerText = parseInt(document.getElementById('count-train').innerText) + 1;
+        }
+
+        function render() {
+            const dBody = document.getElementById('tbl-doc'); dBody.innerHTML = '';
+            docs.forEach(d => dBody.innerHTML += `<tr><td>${d.id}</td><td>${d.title}</td><td><span class="badge bg-secondary">${d.status}</span></td></tr>`);
+            document.getElementById('count-doc').innerText = docs.length;
+
+            const cBody = document.getElementById('tbl-comp'); cBody.innerHTML = '';
+            comps.forEach(c => cBody.innerHTML += `<tr><td>${c.id}</td><td>${c.cust}</td><td>${c.issue}</td><td><span class="badge bg-danger">${c.priority}</span></td></tr>`);
+            document.getElementById('count-comp').innerText = comps.length;
+        }
+    </script>
+</body>
+</html>
